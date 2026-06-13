@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vyeta Logistics Intelligence Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 500: '#3b82f6', 600: '#2563eb' },
+                        dark: { 800: '#1e293b', 900: '#0f172a' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Subtle custom scrollbar for tables */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-dark-900 text-slate-300 font-sans min-h-screen antialiased selection:bg-brand-500 selection:text-white">
+
+    <nav class="border-b border-slate-800 bg-dark-900/90 sticky top-0 z-50 glass-card">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-white font-bold text-xl tracking-tight">VYETA <span class="text-brand-500">Logistics</span></span>
+                </div>
+                <div>
+                    <span class="text-sm font-medium bg-slate-800 px-3 py-1 rounded-full border border-slate-700 text-slate-400">System: Operational</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <section>
+            <h2 class="text-lg font-semibold text-white mb-4">Operations Overview</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4" id="kpi-container">
+                </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 space-y-8">
+                
+                <section class="glass-card rounded-xl p-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-semibold text-white">Fleet Status</h2>
+                        <button onclick="App.refreshFleet()" class="text-sm bg-slate-800 hover:bg-slate-700 text-white py-1.5 px-3 rounded transition duration-200 border border-slate-600">
+                            Refresh Data
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-slate-400 uppercase bg-slate-800/50">
+                                <tr>
+                                    <th class="px-4 py-3 rounded-tl-lg">Truck ID</th>
+                                    <th class="px-4 py-3">Driver</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-4 py-3">Location</th>
+                                    <th class="px-4 py-3">Speed</th>
+                                    <th class="px-4 py-3 rounded-tr-lg">Last Update</th>
+                                </tr>
+                            </thead>
+                            <tbody id="fleet-tbody" class="divide-y divide-slate-800/50">
+                                </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="glass-card rounded-xl p-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-semibold text-white">Active Loads</h2>
+                        <select id="load-filter" onchange="App.renderLoads()" class="bg-slate-800 border border-slate-600 text-white text-sm rounded focus:ring-brand-500 focus:border-brand-500 block p-2">
+                            <option value="All">All Statuses</option>
+                            <option value="In Transit">In Transit</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Delayed">Delayed</option>
+                        </select>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-slate-400 uppercase bg-slate-800/50">
+                                <tr>
+                                    <th class="px-4 py-3">Load ID</th>
+                                    <th class="px-4 py-3">Client</th>
+                                    <th class="px-4 py-3">Route</th>
+                                    <th class="px-4 py-3">Assigned</th>
+                                    <th class="px-4 py-3">Status</th>
+                                    <th class="px-4 py-3">ETA</th>
+                                </tr>
+                            </thead>
+                            <tbody id="loads-tbody" class="divide-y divide-slate-800/50">
+                                </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <div class="space-y-8">
+                
+                <section class="glass-card rounded-xl p-5">
+                    <h2 class="text-lg font-semibold text-white mb-4">Dispatch Operations</h2>
+                    <form id="dispatch-form" onsubmit="App.handleDispatch(event)" class="space-y-4">
+                        <div>
+                            <label class="block mb-2 text-sm font-medium text-slate-400">Select Pending Load</label>
+                            <select id="dispatch-load" class="w-full bg-slate-800 border border-slate-600 text-white text-sm rounded p-2.5 focus:ring-brand-500 focus:border-brand-500" required></select>
+                        </div>
+                        <div>
+                            <label class="block mb-2 text-sm font-medium text-slate-400">Assign Available Truck</label>
+                            <select id="dispatch-truck" class="w-full bg-slate-800 border border-slate-600 text-white text-sm rounded p-2.5 focus:ring-brand-500 focus:border-brand-500" required></select>
+                        </div>
+                        <button type="submit" class="w-full text-white bg-brand-600 hover:bg-brand-500 focus:ring-4 focus:ring-brand-500/50 font-medium rounded text-sm px-5 py-2.5 text-center transition duration-200">
+                            Execute Dispatch
+                        </button>
+                    </form>
+                </section>
+
+                <section class="glass-card rounded-xl p-5">
+                    <h2 class="text-lg font-semibold text-white mb-4">Delivery Performance</h2>
+                    <div class="relative h-48 w-full">
+                        <canvas id="analyticsChart"></canvas>
+                    </div>
+                </section>
+
+                <section class="glass-card rounded-xl p-5">
+                    <h2 class="text-lg font-semibold text-white mb-4">System Activity</h2>
+                    <div class="space-y-4" id="activity-feed">
+                        </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * ---------------------------------------------------------
+         * API LAYER ARCHITECTURE
+         * Designed to be swapped with fetch() calls to GAS/REST API
+         * ---------------------------------------------------------
+         */
+        const API = {
+            // Simulated network delay
+            delay: (ms) => new Promise(resolve => setTimeout(resolve, ms)),
+
+            getDashboardKPIs: async () => {
+                await API.delay(300);
+                return { activeTrucks: 18, inTransit: 14, delivered: 42, delayed: 2, utilization: 85 };
+            },
+
+            getFleet: async () => {
+                await API.delay(400);
+                return [
+                    { truckId: "VY-101", driver: "M. Phiri", status: "Active", location: "Lusaka", speed: 65, lastUpdate: "10:30 AM" },
+                    { truckId: "VY-102", driver: "J. Banda", status: "Maintenance", location: "Ndola Depot", speed: 0, lastUpdate: "09:15 AM" },
+                    { truckId: "VY-103", driver: "S. Tembo", status: "Active", location: "Chingola", speed: 55, lastUpdate: "10:28 AM" },
+                    { truckId: "VY-104", driver: "K. Mulenga", status: "Available", location: "Lusaka HQ", speed: 0, lastUpdate: "10:00 AM" }
+                ];
+            },
+
+            getLoads: async () => {
+                await API.delay(400);
+                return [
+                    { loadId: "LD-9092", client: "Avialux Freight", route: "Lusaka - Ndola", truckId: "VY-101", status: "In Transit", eta: "Today, 14:00" },
+                    { loadId: "LD-9093", client: "Sheleng Mining", route: "Chingola - Solwezi", truckId: "VY-103", status: "In Transit", eta: "Today, 16:30" },
+                    { loadId: "LD-9094", client: "Copperbelt Logistics", route: "Kitwe - Lusaka", truckId: "Unassigned", status: "Pending", eta: "TBD" },
+                    { loadId: "LD-9095", client: "AgriCorp ZM", route: "Kabwe - Lusaka", truckId: "VY-108", status: "Delayed", eta: "Tomorrow, 09:00" }
+                ];
+            },
+
+            getActivityFeed: async () => {
+                await API.delay(200);
+                return [
+                    { id: 1, action: "Load LD-9092 crossed weighbridge", time: "10 Mins ago", type: "info" },
+                    { id: 2, action: "Truck VY-102 scheduled for maintenance", time: "1 Hour ago", type: "warning" },
+                    { id: 3, action: "Load LD-9088 marked as Delivered", time: "2 Hours ago", type: "success" }
+                ];
+            },
+
+            getChartData: async () => {
+                await API.delay(300);
+                return {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+                    data: [12, 19, 15, 22, 28, 24]
+                };
+            },
+
+            assignTruck: async (loadId, truckId) => {
+                await API.delay(600); // Simulate network
+                console.log(`API CALL: Assigned ${truckId} to ${loadId}`);
+                return { success: true, timestamp: new Date().toISOString() };
+            }
+        };
+
+        /**
+         * ---------------------------------------------------------
+         * APPLICATION LOGIC & UI RENDERING
+         * ---------------------------------------------------------
+         */
+        const App = {
+            state: {
+                fleet: [],
+                loads: [],
+                kpis: {},
+                activities: []
+            },
+
+            init: async () => {
+                await Promise.all([
+                    App.loadKPIs(),
+                    App.loadFleet(),
+                    App.loadLoads(),
+                    App.loadActivity(),
+                    App.initChart()
+                ]);
+            },
+
+            // --- DATA FETCHERS ---
+
+            loadKPIs: async () => {
+                App.state.kpis = await API.getDashboardKPIs();
+                App.renderKPIs();
+            },
+
+            loadFleet: async () => {
+                App.state.fleet = await API.getFleet();
+                App.renderFleet();
+                App.renderDispatchOptions();
+            },
+
+            loadLoads: async () => {
+                App.state.loads = await API.getLoads();
+                App.renderLoads();
+                App.renderDispatchOptions();
+            },
+
+            loadActivity: async () => {
+                App.state.activities = await API.getActivityFeed();
+                App.renderActivity();
+            },
+
+            refreshFleet: async () => {
+                const btn = event.currentTarget;
+                btn.innerHTML = "Refreshing...";
+                await App.loadFleet();
+                btn.innerHTML = "Refresh Data";
+            },
+
+            // --- RENDERERS ---
+
+            renderKPIs: () => {
+                const container = document.getElementById('kpi-container');
+                const metrics = [
+                    { label: "Active Trucks", value: App.state.kpis.activeTrucks },
+                    { label: "In Transit Loads", value: App.state.kpis.inTransit },
+                    { label: "Delivered", value: App.state.kpis.delivered },
+                    { label: "Delayed", value: App.state.kpis.delayed, color: "text-amber-400" },
+                    { label: "Utilization", value: App.state.kpis.utilization + "%" }
+                ];
+                
+                container.innerHTML = metrics.map(m => `
+                    <div class="glass-card p-4 rounded-xl border-l-4 border-l-brand-500">
+                        <p class="text-sm text-slate-400 font-medium">${m.label}</p>
+                        <p class="text-2xl font-bold mt-1 ${m.color || 'text-white'}">${m.value}</p>
+                    </div>
+                `).join('');
+            },
+
+            renderFleet: () => {
+                const tbody = document.getElementById('fleet-tbody');
+                tbody.innerHTML = App.state.fleet.map(truck => {
+                    const statusColor = truck.status === 'Active' ? 'text-emerald-400 bg-emerald-400/10' : 
+                                        truck.status === 'Available' ? 'text-blue-400 bg-blue-400/10' : 'text-rose-400 bg-rose-400/10';
+                    return `
+                        <tr class="hover:bg-slate-800/50 transition-colors">
+                            <td class="px-4 py-3 font-medium text-white">${truck.truckId}</td>
+                            <td class="px-4 py-3">${truck.driver}</td>
+                            <td class="px-4 py-3">
+                                <span class="px-2 py-1 rounded text-xs font-medium ${statusColor}">${truck.status}</span>
+                            </td>
+                            <td class="px-4 py-3">${truck.location}</td>
+                            <td class="px-4 py-3">${truck.speed} km/h</td>
+                            <td class="px-4 py-3 text-slate-400">${truck.lastUpdate}</td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
+            renderLoads: () => {
+                const tbody = document.getElementById('loads-tbody');
+                const filter = document.getElementById('load-filter').value;
+                
+                const filteredLoads = filter === 'All' 
+                    ? App.state.loads 
+                    : App.state.loads.filter(l => l.status === filter);
+
+                tbody.innerHTML = filteredLoads.map(load => {
+                    const statusColor = load.status === 'In Transit' ? 'text-emerald-400' : 
+                                        load.status === 'Delayed' ? 'text-amber-400' : 'text-slate-400';
+                    return `
+                        <tr class="hover:bg-slate-800/50 transition-colors">
+                            <td class="px-4 py-3 font-medium text-white">${load.loadId}</td>
+                            <td class="px-4 py-3">${load.client}</td>
+                            <td class="px-4 py-3">${load.route}</td>
+                            <td class="px-4 py-3">${load.truckId}</td>
+                            <td class="px-4 py-3 font-medium ${statusColor}">${load.status}</td>
+                            <td class="px-4 py-3 text-slate-400">${load.eta}</td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
+            renderDispatchOptions: () => {
+                const loadSelect = document.getElementById('dispatch-load');
+                const truckSelect = document.getElementById('dispatch-truck');
+                
+                const pendingLoads = App.state.loads.filter(l => l.status === 'Pending');
+                loadSelect.innerHTML = pendingLoads.length > 0 
+                    ? pendingLoads.map(l => `<option value="${l.loadId}">${l.loadId} - ${l.route}</option>`).join('')
+                    : `<option value="">No pending loads</option>`;
+
+                const availableTrucks = App.state.fleet.filter(t => t.status === 'Available');
+                truckSelect.innerHTML = availableTrucks.length > 0
+                    ? availableTrucks.map(t => `<option value="${t.truckId}">${t.truckId} - ${t.location}</option>`).join('')
+                    : `<option value="">No available trucks</option>`;
+            },
+
+            renderActivity: () => {
+                const feed = document.getElementById('activity-feed');
+                feed.innerHTML = App.state.activities.map(act => {
+                    const dotColor = act.type === 'success' ? 'bg-emerald-400' : act.type === 'warning' ? 'bg-amber-400' : 'bg-brand-400';
+                    return `
+                        <div class="flex items-start gap-3">
+                            <div class="mt-1.5 w-2 h-2 rounded-full ${dotColor} flex-shrink-0 shadow-[0_0_8px_rgba(255,255,255,0.2)]"></div>
+                            <div>
+                                <p class="text-sm text-slate-200">${act.action}</p>
+                                <p class="text-xs text-slate-500 mt-0.5">${act.time}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            initChart: async () => {
+                const chartData = await API.getChartData();
+                const ctx = document.getElementById('analyticsChart').getContext('2d');
+                
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: chartData.labels,
+                        datasets: [{
+                            label: 'Deliveries Completed',
+                            data: chartData.data,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#0f172a',
+                            pointBorderColor: '#3b82f6'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
+                            x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                        }
+                    }
+                });
+            },
+
+            // --- ACTIONS ---
+
+            handleDispatch: async (e) => {
+                e.preventDefault();
+                const loadId = document.getElementById('dispatch-load').value;
+                const truckId = document.getElementById('dispatch-truck').value;
+                const btn = e.target.querySelector('button');
+
+                if (!loadId || !truckId) return alert("Select both a load and a truck.");
+
+                btn.innerHTML = "Processing...";
+                btn.disabled = true;
+
+                try {
+                    await API.assignTruck(loadId, truckId);
+                    
+                    // Optimistic UI Update (or re-fetch from API)
+                    const loadIndex = App.state.loads.findIndex(l => l.loadId === loadId);
+                    if (loadIndex > -1) {
+                        App.state.loads[loadIndex].truckId = truckId;
+                        App.state.loads[loadIndex].status = "In Transit";
+                    }
+
+                    const truckIndex = App.state.fleet.findIndex(t => t.truckId === truckId);
+                    if (truckIndex > -1) {
+                        App.state.fleet[truckIndex].status = "Active";
+                    }
+
+                    // Add to activity feed locally to avoid network hit just for logging
+                    App.state.activities.unshift({
+                        id: Date.now(),
+                        action: `Manual Dispatch: ${truckId} assigned to ${loadId}`,
+                        time: "Just now",
+                        type: "success"
+                    });
+                    App.state.activities.pop(); // keep it tidy
+
+                    App.renderLoads();
+                    App.renderFleet();
+                    App.renderDispatchOptions();
+                    App.renderActivity();
+
+                } catch (error) {
+                    console.error("Dispatch failed", error);
+                    alert("Dispatch failed. Please check connection.");
+                } finally {
+                    btn.innerHTML = "Execute Dispatch";
+                    btn.disabled = false;
+                }
+            }
+        };
+
+        // Initialize application on load
+        document.addEventListener('DOMContentLoaded', App.init);
+
+    </script>
+</body>
+</html>
